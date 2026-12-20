@@ -4,58 +4,147 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ignitehuman AI</title>
+<title>IgniteHuman AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#101827;color:white}
-header{padding:18px;background:#172338;font-size:23px;font-weight:bold}
-main{max-width:850px;margin:auto;padding:20px}
-#welcome{text-align:center;margin-top:100px}
-#welcome h1{font-size:34px;color:#64a9ff}
-#messages{padding-bottom:110px}
-.msg{padding:13px 16px;margin:12px 0;border-radius:14px;line-height:1.6;white-space:pre-wrap}
-.user{background:#244a75;margin-left:15%}
-.bot{background:#202d40;margin-right:15%}
-.input-area{position:fixed;bottom:0;left:0;width:100%;padding:15px;background:#172338;display:flex;gap:8px}
-input{flex:1;padding:15px;border-radius:12px;border:1px solid #52647c;background:#101827;color:white;font-size:16px;min-width:0}
-button{padding:12px 17px;border:0;border-radius:10px;background:#2684ed;color:white;font-weight:bold}
-#newchat{margin:15px}
-small{color:#aab8ca}
+body{
+ margin:0;background:#10111b;color:#fff;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;flex-direction:column
+}
+header{
+ padding:18px;background:#191a29;
+ border-bottom:1px solid #333;
+ display:flex;justify-content:space-between;align-items:center
+}
+h2{margin:0;color:#a78bfa}
+button{
+ border:0;border-radius:10px;padding:12px 16px;
+ background:#7655e8;color:white;font-size:15px;
+ cursor:pointer
+}
+#chat{
+ flex:1;overflow-y:auto;padding:20px;
+ width:100%;max-width:850px;margin:auto
+}
+.welcome{text-align:center;margin-top:15vh}
+.welcome h1{font-size:32px}
+.welcome p{color:#aaa}
+.message{
+ padding:14px;margin:12px 0;border-radius:12px;
+ max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;
+ line-height:1.5
+}
+.user{background:#5942b8;margin-left:auto}
+.ai{background:#252638;margin-right:auto}
+#status{color:#aaa;text-align:center;padding:8px}
+footer{
+ position:sticky;bottom:0;background:#191a29;
+ padding:14px;border-top:1px solid #333
+}
+.input-area{
+ display:flex;gap:10px;max-width:850px;margin:auto
+}
+textarea{
+ flex:1;resize:none;min-height:48px;max-height:130px;
+ padding:14px;border-radius:12px;border:1px solid #444;
+ background:#252638;color:white;font-size:16px;outline:none
+}
+button:disabled{opacity:.5}
 </style>
 </head>
 <body>
-<header>✦ ignitehuman AI</header>
-<button id="newchat" onclick="newChat()">+ New Chat</button>
-<main>
-<div id="welcome">
-<h1>Welcome to ignitehuman AI</h1>
-<p>तुमचा AI सहाय्यक! काहीही विचारा.</p>
-<small>Marathi • Hindi • English</small>
+
+<header>
+<h2>ignitehuman AI</h2>
+<button onclick="newChat()">New Chat</button>
+</header>
+
+<main id="chat">
+<div class="welcome" id="welcome">
+<h1>Welcome to IgniteHuman AI</h1>
+<p>तुमचा प्रश्न विचारा. AI तुम्हाला मदत करेल.</p>
 </div>
-<div id="messages"></div>
 </main>
+
+<div id="status"></div>
+
+<footer>
 <div class="input-area">
-<input id="question" placeholder="तुमचा प्रश्न येथे लिहा..." onkeydown="if(event.key==='Enter')send()">
-<button onclick="send()">Send</button>
+<textarea id="question" placeholder="तुमचा प्रश्न लिहा..."></textarea>
+<button id="send" onclick="sendMessage()">Send</button>
 </div>
+</footer>
+
 <script>
-function send(){
-let input=document.getElementById('question');
-let q=input.value.trim();
-if(!q)return;
-document.getElementById('welcome').style.display='none';
-let m=document.getElementById('messages');
-m.innerHTML+='<div class="msg user"></div>';
-m.lastElementChild.textContent=q;
-m.innerHTML+='<div class="msg bot"></div>';
-m.lastElementChild.textContent='नमस्कार! तुमचा प्रश्न मिळाला. खरे AI उत्तर मिळवण्यासाठी AI Engine जोडणे बाकी आहे.';
-input.value='';
-window.scrollTo(0,document.body.scrollHeight);
+const chat = document.getElementById("chat");
+const input = document.getElementById("question");
+const send = document.getElementById("send");
+const statusBox = document.getElementById("status");
+
+function addMessage(text, type){
+ const div = document.createElement("div");
+ div.className = "message " + type;
+ div.textContent = text;
+ chat.appendChild(div);
+ chat.scrollTop = chat.scrollHeight;
+ return div;
 }
+
+async function sendMessage(){
+ const message = input.value.trim();
+ if(!message || send.disabled) return;
+
+ document.getElementById("welcome")?.remove();
+
+ addMessage(message,"user");
+ input.value = "";
+ send.disabled = true;
+ statusBox.textContent = "AI उत्तर तयार करत आहे...";
+
+ const reply = addMessage("","ai");
+
+ try{
+   const response = await fetch("/api/chat",{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({message})
+   });
+
+   const data = await response.json();
+
+   if(!response.ok){
+     throw new Error(data.error || "Request failed");
+   }
+
+   reply.textContent = data.answer || "उत्तर मिळाले नाही.";
+
+ }catch(error){
+   reply.textContent = "माफ करा, त्रुटी आली: " + error.message;
+ }finally{
+   send.disabled = false;
+   statusBox.textContent = "";
+   chat.scrollTop = chat.scrollHeight;
+ }
+}
+
 function newChat(){
-document.getElementById('messages').innerHTML='';
-document.getElementById('welcome').style.display='block';
+ chat.innerHTML = `
+ <div class="welcome" id="welcome">
+ <h1>Welcome to IgniteHuman AI</h1>
+ <p>तुमचा प्रश्न विचारा. AI तुम्हाला मदत करेल.</p>
+ </div>`;
+ statusBox.textContent = "";
+ input.value = "";
 }
+
+input.addEventListener("keydown",function(e){
+ if(e.key === "Enter" && !e.shiftKey){
+   e.preventDefault();
+   sendMessage();
+ }
+});
 </script>
+
 </body>
 </html>
